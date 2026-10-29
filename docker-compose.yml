@@ -1,0 +1,32 @@
+services:
+  statsservice:
+    build: .
+    image: statsservice:latest
+    container_name: statsservice
+    restart: unless-stopped
+    # host network: see the real interfaces, sockets and remnanode's Xray API on 127.0.0.1
+    network_mode: host
+    # host pid namespace: per-process CPU / memory of the whole node
+    pid: host
+    cap_add:
+      - NET_RAW   # AF_PACKET sniffer for per-IP traffic
+      - NET_ADMIN # bigger socket buffers (SO_RCVBUFFORCE)
+    env_file: .env
+    volumes:
+      - /:/host:ro,rslave                               # disk usage of host mounts
+      - /var/run/docker.sock:/var/run/docker.sock:ro    # remnanode container status/stats
+      - /var/log/remnanode:/var/log/remnanode:ro        # Xray access log (optional)
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: "3"
+
+  # Optional local Redis: `docker compose --profile redis up -d`
+  redis:
+    profiles: ["redis"]
+    image: redis:7-alpine
+    container_name: statsservice-redis
+    restart: unless-stopped
+    network_mode: host
+    command: ["redis-server", "--bind", "127.0.0.1", "--port", "6379", "--save", "", "--appendonly", "no"]
