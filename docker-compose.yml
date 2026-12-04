@@ -1,7 +1,9 @@
 services:
   statsservice:
+    # ready image built by GitHub Actions: `docker compose pull && docker compose up -d`
+    # (`up -d --build` still builds locally from the Dockerfile)
+    image: ${STATSSERVICE_IMAGE:-ghcr.io/axetuz/statsservice:latest}
     build: .
-    image: statsservice:latest
     container_name: statsservice
     restart: unless-stopped
     # host network: see the real interfaces, sockets and remnanode's Xray API on 127.0.0.1

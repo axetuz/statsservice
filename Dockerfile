@@ -1,10 +1,27 @@
-FROM golang:1.26-alpine AS build
+# Build on the builder's own platform and cross-compile (CGO is off):
+# building an arm64 image on amd64 needs no QEMU emulation.
+FROM --platform=$BUILDPLATFORM golang:1.26-alpine AS build
 WORKDIR /src
+
+# Low-memory defaults for building on a small VPS: one package at a time
+# (peak ~0.9 GB instead of ~2.6 GB with parallel compiles) and a more
+# aggressive compiler GC.
+# On a bigger machine: --build-arg BUILD_JOBS=4 --build-arg BUILD_GOGC=100
+ARG BUILD_JOBS=1
+ARG BUILD_GOGC=50
+ENV CGO_ENABLED=0 GOFLAGS=-p=${BUILD_JOBS} GOGC=${BUILD_GOGC}
+
 COPY go.mod go.sum ./
-RUN go mod download
+RUN --mount=type=cache,target=/go/pkg/mod \
+    go mod download
+
 COPY . .
 ARG TARGETOS TARGETARCH
-RUN CGO_ENABLED=0 GOOS=${TARGETOS:-linux} GOARCH=${TARGETARCH} \
+# Module and build caches survive between builds: a rebuild recompiles only
+# changed packages, not grpc/protobuf every time.
+RUN --mount=type=cache,target=/go/pkg/mod \
+    --mount=type=cache,target=/root/.cache/go-build \
+    GOOS=${TARGETOS:-linux} GOARCH=${TARGETARCH} \
     go build -trimpath -ldflags="-s -w" -o /out/statsservice ./cmd/statsservice
 
 # root is required: AF_PACKET (CAP_NET_RAW), host /proc and docker.sock

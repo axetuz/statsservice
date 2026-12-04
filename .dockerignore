@@ -1,4 +1,8 @@
 .git
+.github
 .env
+.env.*
 *.md
+Dockerfile
+docker-compose.yml
 statsservice
