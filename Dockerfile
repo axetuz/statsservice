@@ -4,7 +4,7 @@ FROM --platform=$BUILDPLATFORM golang:1.26-alpine AS build
 WORKDIR /src
 
 # Low-memory defaults for building on a small VPS: one package at a time
-# (peak ~0.9 GB instead of ~2.6 GB with parallel compiles) and a more
+# (peak ~250 MB instead of up to ~1.5 GB with parallel compiles) and a more
 # aggressive compiler GC.
 # On a bigger machine: --build-arg BUILD_JOBS=4 --build-arg BUILD_GOGC=100
 ARG BUILD_JOBS=1

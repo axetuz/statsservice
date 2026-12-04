@@ -61,7 +61,7 @@ docker compose pull && docker compose up -d
 
 Если репозиторий приватный, пакет в GHCR тоже приватный: на сервере один раз `docker login ghcr.io` (логин GitHub + PAT с правом `read:packages`). Другой образ можно задать через `STATSSERVICE_IMAGE`.
 
-Собрать на самом сервере тоже можно: `docker compose up -d --build`. Dockerfile по умолчанию собирает в экономном режиме (один пакет за раз, `GOGC=50`), а кэш модулей и сборки сохраняется между сборками, так что пересборка компилирует только изменённое. Пик памяти при этом около 0,9 ГБ вместо ~2,6 ГБ (самый тяжёлый пакет, go-redis, компилируется один): на VPS с 512 МБ–1 ГБ всё равно добавьте swap (`fallocate -l 2G /swapfile && chmod 600 /swapfile && mkswap /swapfile && swapon /swapfile`). На мощной машине ограничения можно снять: `docker compose build --build-arg BUILD_JOBS=4 --build-arg BUILD_GOGC=100`.
+Собрать на самом сервере тоже можно: `docker compose up -d --build`. Dockerfile по умолчанию собирает в экономном режиме (один пакет за раз, `GOGC=50`), а кэш модулей и сборки сохраняется между сборками, так что пересборка компилирует только изменённое. Пик памяти компилятора при этом около 250 МБ, так что хватает VPS на 512 МБ; если там впритык, добавьте swap (`fallocate -l 1G /swapfile && chmod 600 /swapfile && mkswap /swapfile && swapon /swapfile`). На мощной машине ограничения можно снять: `docker compose build --build-arg BUILD_JOBS=4 --build-arg BUILD_GOGC=100`.
 
 Контейнеру нужны `network_mode: host`, `pid: host`, `cap_add: NET_RAW, NET_ADMIN` и тома из `docker-compose.yml`. Монтирование `docker.sock` даёт полный доступ к Docker, даже с `:ro` — если это неприемлемо, уберите том, блок `container` просто пропадёт.
 
